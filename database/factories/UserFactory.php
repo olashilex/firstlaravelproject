@@ -1,44 +1,52 @@
 <?php
-
-namespace Database\Factories;
-
-use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-
-/**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
- */
-class UserFactory extends Factory
+ 
+namespace Database\Seeders; 
+ 
+use App\Models\User;
+use App\Models\Chirp;
+use Illuminate\Database\Seeder;
+ 
+class ChirpSeeder extends Seeder
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
-
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
-    public function definition(): array
+    public function run(): void
     {
-        return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+        // Create a few sample users if they don't exist
+        $users = User::count() < 3
+                    ? collect([
+                        User::create([
+                            'name' => 'Alice Developer',
+                            'email' => 'alice@example.com',
+                            'password' => bcrypt('password'),
+                        ]),
+                        User::create([
+                            'name' => 'Bob Builder',
+                            'email' => 'bob@example.com',
+                            'password' => bcrypt('password'),
+                        ]),
+                        User::create([
+                            'name' => 'Charlie Coder',
+                            'email' => 'charlie@example.com',
+                            'password' => bcrypt('password'),
+                        ]),
+                    ])
+                    : User::take(3)->get();
+ 
+        // Sample chirps
+        $chirps = [
+            'Just discovered Laravel - where has this been all my life? 🚀',
+            'Building something cool with Chirper today!',
+            'Laravel\'s Eloquent ORM is pure magic ✨',
+            'Deployed my first app with Laravel Cloud. So smooth!',
+            'Who else is loving Blade components?',
+            'Friday deploys with Laravel? No problem! 😎',
         ];
-    }
-
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+ 
+        // Create chirps for random users
+        foreach ($chirps as $message) {
+            $users->random()->chirps()->create([
+                'message' => $message,
+                'created_at' => now()->subMinutes(rand(5, 1440)),
+            ]);
+        }
     }
 }
