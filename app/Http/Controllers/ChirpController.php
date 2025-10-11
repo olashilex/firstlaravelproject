@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
  
 use App\Models\Chirp;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
  
 class ChirpController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index()
     {
         $chirps = Chirp::with('user')
@@ -23,15 +26,30 @@ class ChirpController extends Controller
      */
     public function create()
     {
-        //
-    }
+        
+}
+
 
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        //
+         // Validate the request
+    $validated = $request->validate([
+        'message' => 'required|string|max:255',
+    ], [
+        'message.required' => 'Please write something to chirp!',
+        'message.max' => 'Chirps must be 255 characters or less.',
+    ]);
+ 
+     // Use the authenticated user
+    auth()->user()->chirps()->create($validated);
+ 
+  
+ 
+    return redirect('/')->with('success', 'Your chirp has been posted!');
+ 
     }
 
     /**
@@ -45,24 +63,42 @@ class ChirpController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $id)
+    public function edit(Chirp  $chirp)
     {
-        // 
+
+         $this->authorize('update', $chirp);
+ 
+        return view('chirps.edit', compact('chirp'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Chirp $chirp)
     {
-        //
+         $this->authorize('update', $chirp);
+ 
+        // Validate
+    $validated = $request->validate([
+        'message' => 'required|string|max:255',
+    ]);
+ 
+    // Update
+    $chirp->update($validated);
+ 
+    return redirect('/')->with('success', 'Chirp updated!');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Chirp  $chirp)
     {
-        //
+        $this->authorize('update', $chirp);
+ 
+        $chirp->delete();
+ 
+    return redirect('/')->with('success', 'Chirp deleted!');
     }
 }
+
